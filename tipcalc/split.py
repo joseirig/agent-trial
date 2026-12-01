@@ -1,20 +1,30 @@
 """Bill-splitting math. Amounts stay in cents so shares sum to the total."""
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 
 CENT = Decimal("0.01")
+DOLLAR = Decimal("1")
 
 
 class SplitError(ValueError):
     """The bill, tip, or party size cannot be split."""
 
 
-def shares(bill: Decimal, tip_percent: Decimal, people: int) -> list[Decimal]:
+def shares(
+    bill: Decimal,
+    tip_percent: Decimal,
+    people: int,
+    *,
+    round_up: bool = False,
+) -> list[Decimal]:
     """Return one cent-rounded share per person.
 
     The total, including tip, is rounded half up to the nearest cent. Any
     leftover cents go to the earliest shares, so the shares add up to that
     total and differ by at most one cent.
+
+    When ``round_up`` is true, each person's share is then rounded up to the
+    next whole dollar. Shares that are already a whole dollar are unchanged.
     """
     if not isinstance(bill, Decimal) or not bill.is_finite() or bill < 0:
         raise SplitError("bill amount must be zero or a positive finite number")
@@ -28,10 +38,15 @@ def shares(bill: Decimal, tip_percent: Decimal, people: int) -> list[Decimal]:
     )
     total_cents = int(total * 100)
     base, extra = divmod(total_cents, people)
-    return [
+    result = [
         (Decimal(base + (1 if index < extra else 0)) / Decimal(100))
         for index in range(people)
     ]
+    if round_up:
+        result = [
+            share.quantize(DOLLAR, rounding=ROUND_CEILING) for share in result
+        ]
+    return result
 
 
 def parse_bill(value: str) -> Decimal:

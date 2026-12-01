@@ -21,6 +21,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("bill", help="Bill amount before tip, such as 84.30")
     parser.add_argument("tip_percent", help="Tip percent, such as 18 for 18%%")
     parser.add_argument("people", help="Number of people sharing the bill")
+    parser.add_argument(
+        "--round-up",
+        action="store_true",
+        help="Round each person's share up to the next whole dollar",
+    )
     return parser
 
 
@@ -31,6 +36,7 @@ def main(argv: list[str] | None = None) -> int:
             parse_bill(args.bill),
             parse_tip_percent(args.tip_percent),
             parse_people(args.people),
+            round_up=args.round_up,
         )
     except SplitError as exc:
         print(f"tipcalc: {exc}", file=sys.stderr)

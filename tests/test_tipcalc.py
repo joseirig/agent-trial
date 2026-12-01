@@ -60,6 +60,41 @@ def test_shares_sum_to_the_rounded_total():
     assert sum(split) == Decimal("99.47")
 
 
+def test_round_up_raises_each_share_to_the_next_dollar():
+    assert shares(Decimal("84.30"), Decimal("18"), 4, round_up=True) == [
+        Decimal("25"),
+        Decimal("25"),
+        Decimal("25"),
+        Decimal("25"),
+    ]
+
+
+def test_round_up_leaves_whole_dollar_shares_unchanged():
+    assert shares(Decimal("100"), Decimal("0"), 4, round_up=True) == [
+        Decimal("25"),
+        Decimal("25"),
+        Decimal("25"),
+        Decimal("25"),
+    ]
+
+
+def test_round_up_zero_share_stays_zero():
+    assert shares(Decimal("0"), Decimal("15"), 3, round_up=True) == [
+        Decimal("0"),
+        Decimal("0"),
+        Decimal("0"),
+    ]
+
+
+def test_round_up_fractional_cents_become_one_dollar():
+    # 100 / 3 leaves shares of 33.34, 33.33, 33.33.
+    assert shares(Decimal("100"), Decimal("0"), 3, round_up=True) == [
+        Decimal("34"),
+        Decimal("34"),
+        Decimal("34"),
+    ]
+
+
 @pytest.mark.parametrize(
     ("bill", "tip", "people"),
     [
@@ -80,6 +115,18 @@ def test_cli_prints_one_share_per_person(capsys):
     captured = capsys.readouterr()
     assert captured.out == "$24.87\n$24.87\n$24.87\n$24.86\n"
     assert captured.err == ""
+
+
+def test_cli_round_up_prints_whole_dollars(capsys):
+    assert main(["84.30", "18", "4", "--round-up"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "$25.00\n$25.00\n$25.00\n$25.00\n"
+    assert captured.err == ""
+
+
+def test_cli_round_up_flag_can_precede_positional_args(capsys):
+    assert main(["--round-up", "100", "0", "3"]) == 0
+    assert capsys.readouterr().out == "$34.00\n$34.00\n$34.00\n"
 
 
 def test_cli_rejects_zero_people(capsys):
