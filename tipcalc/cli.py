@@ -1,6 +1,7 @@
 """Command-line entry point for tipcalc."""
 
 import argparse
+import json
 import sys
 
 from tipcalc.split import (
@@ -26,6 +27,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Round each person's share up to the next whole dollar",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the shares as a JSON list",
+    )
     return parser
 
 
@@ -41,8 +47,12 @@ def main(argv: list[str] | None = None) -> int:
     except SplitError as exc:
         print(f"tipcalc: {exc}", file=sys.stderr)
         return 1
-    for share in split:
-        print(format_share(share))
+    rendered = [format_share(share) for share in split]
+    if args.json:
+        print(json.dumps(rendered))
+    else:
+        for share in rendered:
+            print(share)
     return 0
 
 

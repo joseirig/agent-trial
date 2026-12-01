@@ -129,6 +129,32 @@ def test_cli_round_up_flag_can_precede_positional_args(capsys):
     assert capsys.readouterr().out == "$34.00\n$34.00\n$34.00\n"
 
 
+def test_cli_json_prints_shares_as_a_list(capsys):
+    assert main(["84.30", "18", "4", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == '["$24.87", "$24.87", "$24.87", "$24.86"]\n'
+    assert captured.err == ""
+
+
+def test_cli_json_with_round_up(capsys):
+    assert main(["84.30", "18", "4", "--round-up", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == '["$25.00", "$25.00", "$25.00", "$25.00"]\n'
+    assert captured.err == ""
+
+
+def test_cli_json_flag_can_precede_positional_args(capsys):
+    assert main(["--json", "100", "0", "3"]) == 0
+    assert capsys.readouterr().out == '["$33.34", "$33.33", "$33.33"]\n'
+
+
+def test_cli_json_still_reports_errors_on_stderr(capsys):
+    assert main(["--json", "40", "15", "0"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "at least 1" in captured.err
+
+
 def test_cli_rejects_zero_people(capsys):
     assert main(["40", "15", "0"]) == 1
     captured = capsys.readouterr()
@@ -161,6 +187,18 @@ def test_module_entrypoint():
     )
     assert result.returncode == 0
     assert result.stdout == "$24.87\n$24.87\n$24.87\n$24.86\n"
+
+
+def test_module_entrypoint_json():
+    result = subprocess.run(
+        [sys.executable, "-m", "tipcalc", "--json", "84.30", "18", "4"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert result.stdout == '["$24.87", "$24.87", "$24.87", "$24.86"]\n'
+    assert result.stderr == ""
 
 
 def test_console_script():
