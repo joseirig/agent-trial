@@ -31,6 +31,18 @@ python -m tipcalc 84.30 18 4
 
 The total, including tip, is rounded half up to the nearest cent. Shares differ by at most one cent so they add up to that total. The earliest shares receive any leftover cents.
 
+Pass `--json` to print those same shares as a JSON list:
+
+```bash
+tipcalc 84.30 18 4 --json
+```
+
+```text
+["$24.87", "$24.87", "$24.87", "$24.86"]
+```
+
+`--json` can be combined with `--round-up`. On invalid input, tipcalc still prints the error on stderr and does not write a JSON list.
+
 Pass `--round-up` to round each person's share up to the next whole dollar:
 
 ```bash
