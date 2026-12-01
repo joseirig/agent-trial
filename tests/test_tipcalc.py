@@ -1,0 +1,127 @@
+import subprocess
+import sys
+from decimal import Decimal
+
+import pytest
+
+from tipcalc.cli import main
+from tipcalc.split import SplitError, shares
+
+
+def test_even_split_without_tip():
+    assert shares(Decimal("100"), Decimal("0"), 4) == [
+        Decimal("25.00"),
+        Decimal("25.00"),
+        Decimal("25.00"),
+        Decimal("25.00"),
+    ]
+
+
+def test_tip_is_included_before_the_split():
+    assert shares(Decimal("100"), Decimal("20"), 2) == [
+        Decimal("60.00"),
+        Decimal("60.00"),
+    ]
+
+
+def test_leftover_cents_go_to_the_earliest_shares():
+    assert shares(Decimal("100"), Decimal("0"), 3) == [
+        Decimal("33.34"),
+        Decimal("33.33"),
+        Decimal("33.33"),
+    ]
+
+
+def test_total_rounds_half_up_before_splitting():
+    # 10.05 * 1.10 = 11.055, which rounds half up to 11.06.
+    assert shares(Decimal("10.05"), Decimal("10"), 1) == [Decimal("11.06")]
+
+
+def test_fractional_tip_percent():
+    # 50 * 1.185 = 59.25 exactly; one leftover cent.
+    assert shares(Decimal("50"), Decimal("18.5"), 2) == [
+        Decimal("29.63"),
+        Decimal("29.62"),
+    ]
+
+
+def test_zero_bill():
+    assert shares(Decimal("0"), Decimal("15"), 5) == [Decimal("0.00")] * 5
+
+
+def test_shares_sum_to_the_rounded_total():
+    split = shares(Decimal("84.30"), Decimal("18"), 4)
+    assert split == [
+        Decimal("24.87"),
+        Decimal("24.87"),
+        Decimal("24.87"),
+        Decimal("24.86"),
+    ]
+    assert sum(split) == Decimal("99.47")
+
+
+@pytest.mark.parametrize(
+    ("bill", "tip", "people"),
+    [
+        (Decimal("-1"), Decimal("10"), 2),
+        (Decimal("10"), Decimal("-1"), 2),
+        (Decimal("10"), Decimal("10"), 0),
+        (Decimal("NaN"), Decimal("10"), 2),
+        (Decimal("10"), Decimal("Infinity"), 2),
+    ],
+)
+def test_rejects_invalid_amounts(bill, tip, people):
+    with pytest.raises(SplitError):
+        shares(bill, tip, people)
+
+
+def test_cli_prints_one_share_per_person(capsys):
+    assert main(["84.30", "18", "4"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "$24.87\n$24.87\n$24.87\n$24.86\n"
+    assert captured.err == ""
+
+
+def test_cli_rejects_zero_people(capsys):
+    assert main(["40", "15", "0"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "at least 1" in captured.err
+
+
+def test_cli_rejects_non_numeric_bill(capsys):
+    assert main(["abc", "15", "2"]) == 1
+    assert "bill amount" in capsys.readouterr().err
+
+
+def test_cli_rejects_fractional_people(capsys):
+    assert main(["40", "15", "2.5"]) == 1
+    assert "integer" in capsys.readouterr().err
+
+
+def test_cli_requires_three_arguments():
+    with pytest.raises(SystemExit) as exc:
+        main([])
+    assert exc.value.code == 2
+
+
+def test_module_entrypoint():
+    result = subprocess.run(
+        [sys.executable, "-m", "tipcalc", "84.30", "18", "4"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert result.stdout == "$24.87\n$24.87\n$24.87\n$24.86\n"
+
+
+def test_console_script():
+    result = subprocess.run(
+        ["tipcalc", "100", "0", "3"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert result.stdout == "$33.34\n$33.33\n$33.33\n"
