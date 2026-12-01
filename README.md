@@ -31,6 +31,19 @@ python -m tipcalc 84.30 18 4
 
 The total, including tip, is rounded half up to the nearest cent. Shares differ by at most one cent so they add up to that total. The earliest shares receive any leftover cents.
 
+Pass `--round-up` to round each person's share up to the next whole dollar:
+
+```bash
+tipcalc 84.30 18 4 --round-up
+```
+
+```text
+$25.00
+$25.00
+$25.00
+$25.00
+```
+
 Run the tests with:
 
 ```bash
