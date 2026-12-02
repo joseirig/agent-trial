@@ -32,6 +32,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the shares as a JSON list",
     )
+    parser.add_argument(
+        "--currency",
+        default="$",
+        metavar="SYMBOL",
+        help="Symbol printed before each share (default: $)",
+    )
     return parser
 
 
@@ -47,9 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     except SplitError as exc:
         print(f"tipcalc: {exc}", file=sys.stderr)
         return 1
-    rendered = [format_share(share) for share in split]
+    rendered = [format_share(share, args.currency) for share in split]
     if args.json:
-        print(json.dumps(rendered))
+        print(json.dumps(rendered, ensure_ascii=False))
     else:
         for share in rendered:
             print(share)

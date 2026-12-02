@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 
 from tipcalc.cli import main
-from tipcalc.split import SplitError, shares
+from tipcalc.split import SplitError, format_share, shares
 
 
 def test_even_split_without_tip():
@@ -110,6 +110,16 @@ def test_rejects_invalid_amounts(bill, tip, people):
         shares(bill, tip, people)
 
 
+def test_format_share_defaults_to_a_dollar_sign():
+    assert format_share(Decimal("24.87")) == "$24.87"
+
+
+def test_format_share_uses_the_given_symbol():
+    assert format_share(Decimal("24.87"), "€") == "€24.87"
+    assert format_share(Decimal("25"), "£") == "£25.00"
+    assert format_share(Decimal("1.2"), "USD ") == "USD 1.20"
+
+
 def test_cli_prints_one_share_per_person(capsys):
     assert main(["84.30", "18", "4"]) == 0
     captured = capsys.readouterr()
@@ -155,6 +165,25 @@ def test_cli_json_still_reports_errors_on_stderr(capsys):
     assert "at least 1" in captured.err
 
 
+def test_cli_currency_sets_the_symbol(capsys):
+    assert main(["84.30", "18", "4", "--currency", "€"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "€24.87\n€24.87\n€24.87\n€24.86\n"
+    assert captured.err == ""
+
+
+def test_cli_currency_flag_can_precede_positional_args(capsys):
+    assert main(["--currency", "£", "100", "0", "3"]) == 0
+    assert capsys.readouterr().out == "£33.34\n£33.33\n£33.33\n"
+
+
+def test_cli_currency_with_json_and_round_up(capsys):
+    assert main(["84.30", "18", "4", "--currency", "€", "--round-up", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == '["€25.00", "€25.00", "€25.00", "€25.00"]\n'
+    assert captured.err == ""
+
+
 def test_cli_rejects_zero_people(capsys):
     assert main(["40", "15", "0"]) == 1
     captured = capsys.readouterr()
@@ -198,6 +227,18 @@ def test_module_entrypoint_json():
     )
     assert result.returncode == 0
     assert result.stdout == '["$24.87", "$24.87", "$24.87", "$24.86"]\n'
+    assert result.stderr == ""
+
+
+def test_module_entrypoint_currency():
+    result = subprocess.run(
+        [sys.executable, "-m", "tipcalc", "--currency", "€", "84.30", "18", "4"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert result.stdout == "€24.87\n€24.87\n€24.87\n€24.86\n"
     assert result.stderr == ""
 
 

@@ -41,7 +41,20 @@ tipcalc 84.30 18 4 --json
 ["$24.87", "$24.87", "$24.87", "$24.86"]
 ```
 
-`--json` can be combined with `--round-up`. On invalid input, tipcalc still prints the error on stderr and does not write a JSON list.
+`--json` can be combined with `--round-up` and `--currency`. On invalid input, tipcalc still prints the error on stderr and does not write a JSON list.
+
+Pass `--currency` to set the symbol printed before each share. The default symbol is `$`.
+
+```bash
+tipcalc 84.30 18 4 --currency €
+```
+
+```text
+€24.87
+€24.87
+€24.87
+€24.86
+```
 
 Pass `--round-up` to round each person's share up to the next whole dollar:
 

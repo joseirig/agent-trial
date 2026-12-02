@@ -69,8 +69,13 @@ def parse_people(value: str) -> int:
     return people
 
 
-def format_share(amount: Decimal) -> str:
-    return f"${amount.quantize(CENT):.2f}"
+def format_share(amount: Decimal, currency: str = "$") -> str:
+    """Format one share with a currency symbol in front.
+
+    ``currency`` is printed as given, so it can be ``$``, ``€``, or a longer
+    prefix such as ``USD ``. The default is a dollar sign.
+    """
+    return f"{currency}{amount.quantize(CENT):.2f}"
 
 
 def _parse_decimal(value: str, label: str) -> Decimal:
