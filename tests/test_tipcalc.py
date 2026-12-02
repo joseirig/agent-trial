@@ -184,6 +184,23 @@ def test_cli_currency_with_json_and_round_up(capsys):
     assert captured.err == ""
 
 
+@pytest.mark.parametrize(
+    ("symbol", "expected"),
+    [
+        pytest.param("$", "$25.00", id="dollar"),
+        pytest.param("€", "€25.00", id="euro"),
+        pytest.param("£", "£25.00", id="pound"),
+        pytest.param("¥", "¥25.00", id="yen"),
+        pytest.param("USD ", "USD 25.00", id="prefix"),
+    ],
+)
+def test_cli_currency_symbol_is_parametrized(capsys, symbol, expected):
+    assert main(["100", "0", "4", "--currency", symbol]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == f"{expected}\n" * 4
+    assert captured.err == ""
+
+
 def test_cli_rejects_zero_people(capsys):
     assert main(["40", "15", "0"]) == 1
     captured = capsys.readouterr()
